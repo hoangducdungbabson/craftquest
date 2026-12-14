@@ -105,13 +105,27 @@ The [builder](db/build.py) converts 300 artwork IDs, nine activity IDs and their
 
 ## Your SQL join and your AI step
 
-The [eligibility query](app.py#L163-L180) links 300 artworks to three categories through category_id, keeping 300 rows. Joining nine activities expands them to 900 possible combinations before the three bound filters. The [shopping query](app.py#L182-L204) starts with nine activities and joins 21 recipe entries. Joining the 11 materials and the edited price list keeps 21 rows at each step. It rounds up whole purchasing groups and sums by activity. Keeping the queries separate prevents each cost being counted once per museum object.
+### Which activities fit the class?
 
-[OpenRouter](app.py#L41-L89) and the [interpreter](app.py#L99-L126) convert a natural-language brief into menu values. A teacher can say “weaving” without knowing the database uses “Textiles”. Optional inputs include headcount, USD budget, skill, age range and regional focus. Explicit ages are mapped to the youngest age band. Check the controls after extraction, since missing details use defaults. A separate AI lesson writer failed during the original trial. The released design uses a single AI task and deterministic activity, price and timing rules.
+The [SQL query in find_options](app.py#L163-L180) joins `artworks` to `categories` and then to `workshop_activities` using `category_id`. Each row represents one museum object paired with one activity. The first join keeps all 300 objects. Each category has three activities, so the second join produces 900 pairs before filtering.
+
+The three `?` parameters supply the theme, the age used for the audience and the available minutes. For a 45-minute ceramics class for teens, two activities qualify for each of 100 objects. That gives the teacher 200 pairings and 100 distinct objects before the museum filters.
+
+### How much should the organizer buy?
+
+The [shopping query](app.py#L182-L204) joins activities to their material requirements through `activity_id`, then matches each material to its current unit price. It rounds shared supplies up to whole units. For example, 35 participants sharing one tape roll per six people need six rolls. I keep this calculation separate from the artwork query because the class needs those six rolls only once, even if the teacher can choose from 100 objects.
+
+### What does AI do for the teacher?
+
+A teacher can type “weaving” without knowing that the menu calls it “Textiles.” The [OpenRouter request](app.py#L41-L89) sends the brief and available choices to the model. The [interpreter](app.py#L99-L126) checks the returned labels and numbers and uses the youngest age when a range is given. The [menu setup](app.py#L128-L161) lets the teacher review and correct the values before using the plan. SQL finds eligible activities and calculates material costs. Python ranks the options and builds the schedule.
 
 ## The verification question
 
-The original AI-assisted plan assumed that the lesson generator would reliably return a structured guide. In a live test the weaving request populated Textiles, Children and 60 minutes correctly, but the separate adaptation button reported an unusable answer. The [revised notebook](app.py#L99-L142) keeps the verified extraction step. The [proposal function](studio.py#L97) draws the guide from selected records and computed totals. In the original test the Python and SQL counts agreed at 200 pairs and 100 objects. The extended brief has a separate live test in verify.py.
+The coding assistant’s first implementation included an “Adapt this lesson with AI” button. I tested it with a 60-minute weaving workshop for children. The first AI call correctly filled in Textiles, Children and 60 minutes, but clicking the second button returned “AI did not return a usable answer.” A teacher could choose the right workshop and still leave without the requested adaptation.
+
+I decided to keep AI for interpreting workshop requirements. In the updated implementation, the lesson plan is constructed using selected museum records, predefined activities, and calculated schedules. The [lesson cell](app.py#L386-L410) now uses the selected activity, museum object and calculated schedule. The [PDF function](studio.py#L97) puts the lesson and shopping list together.
+
+To check the revised version, I ran `uv run python verify.py --live`. The [live test](verify.py#L68-L77) compares the model’s answers with expected values. For the weaving example, it checked Textiles, Children, 60 minutes, 35 participants, ages 8–10, Beginner, Asia and a $200 budget. The test printed `Live extraction passed`. This verifies the fields for those examples. A teacher can still review the menus if a different request is ambiguous.
 
 ## Going further
 
