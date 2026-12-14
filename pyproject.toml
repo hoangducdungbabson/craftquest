@@ -7,6 +7,8 @@ requires-python = ">=3.14,<3.15"
 dependencies = [
     "altair>=6.3.0",
     "duckdb>=1.5.6",
+    "fonttools>=4.69.1",
+    "fpdf2>=2.9.0",
     "marimo[recommended]",
     "python-dotenv",
     "requests",

@@ -32,9 +32,12 @@ def classify(row):
 def select_rows(path):
     samples = {"clay": [], "fiber": [], "nature": []}
     total = 0
+    local_objects = []
     with path.open(encoding="utf-8-sig", newline="") as file:
         for row in csv.DictReader(file):
             total += 1
+            if row["Culture"] == "Vietnam" and classify(row) == "clay" and row["Is Public Domain"] == "True" and not row["Title"] and row["Object Name"] and row["Medium"]:
+                local_objects.append(dict(artwork_id=row["Object ID"], category_id="clay", title=row["Object Name"], origin="Vietnam", period=row["Object Date"] or "Undated", medium=row["Medium"].strip(), record="https://www.metmuseum.org/art/collection/search/" + row["Object ID"]))
             if row["Is Public Domain"] != "True" or not row["Title"] or not row["Medium"]:
                 continue
             theme = classify(row)
@@ -48,7 +51,16 @@ def select_rows(path):
     rows = []
     for theme, group in samples.items():
         print(theme, len(group), "eligible")
-        rows.extend(rng.sample(group, 100))
+        chosen = rng.sample(group, 100)
+        if theme == "clay":
+            vietnam = local_objects.copy()
+            for item in group:
+                if item["origin"].lower().startswith("viet") and item not in chosen:
+                    vietnam.append(item)
+            print("Vietnam available",len(vietnam))
+            for i, item in enumerate(vietnam[:5]):
+                chosen[-1-i] = item
+        rows.extend(chosen)
     print(total, "read;", total-len(rows), "excluded;", len(rows), "retained")
     return rows
 

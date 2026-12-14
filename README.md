@@ -64,51 +64,57 @@ Although the initial version of CraftQuest will use data from the Metropolitan M
 
 ## How to use it
 
-Choose a theme, audience and session length, or describe them in one sentence and check the menus that AI fills in. Pick an activity and museum object, then review the timed lesson and download the teaching guide.
+[Open CraftQuest on Render](https://craftquest-a09f.onrender.com/) · [Source](https://github.com/hoangducdungbabson/craftquest)
 
-**Local launch** from this repository
+Describe a workshop or choose the theme, age band and minutes, then confirm the audience, group size and budget. Compare eligible activities, inspect the sample prices and choose a museum object. Preview a larger class and change Participants to apply the new size before downloading the two-page PDF.
+
+Try “60 minutes of weaving for 35 children aged 8 to 10, beginners, USD 200 budget” or select Ceramics and Vietnam. The photo is optional. The record link opens the full original title, which may include scripts outside the PDF font. A cold start can take a minute.
+
+Webex recording pending.
+
+### Local setup
+
+Use Python 3.14 through uv. Set OPENROUTER_API_KEY privately in an ignored .env and in Render using the course key. The default model is deepseek/deepseek-v4.1-flash-1017. Manual controls work without AI. Keep personal details out of prompts.
 
 ```sh
 uv sync --frozen
 uv run python db/build.py
+uv run python verify.py
 uv run marimo run app.py
 ```
 
-The notebook builds a missing database automatically. Use the instructor's OpenRouter class key in a local ignored `.env` as `OPENROUTER_API_KEY` and in Render's environment settings. The manual planner remains available without a key. Avoid personal information in prompts. The default model is `deepseek/deepseek-v4.1-flash-1017`. Set `OPENROUTER_MODEL` if the course requires a different model.
-
-- Product link pending deployment. Local command above.
-- Webex link pending recording.
+Rebuild after changing the schema or CSVs. Run `uv run python verify.py --live` to check the two example prompts with the class key. Render builds with `uv sync --frozen && uv run python db/build.py` and starts with `uv run marimo run app.py --host 0.0.0.0 --port $PORT --headless`.
 
 ## The person who tried it
 
-Outside test pending. The planned tester is a Clay Flowers workshop organizer outside OIM 6301. Record the actual role, input, action, question, change and retest here after the session.
+Outside test pending. The intended tester is a Clay Flowers workshop organizer outside OIM 6301. Document their actual task, question, resulting change and retest before recording.
 
 ## How I know these numbers are right
 
-The [Python check](app.py#L235-L264) reads the three CSV files independently. It looks up the theme, loops through its objects and eligible activities, counts each pairing and stores object IDs in a set. The notebook compares these two numbers with the SQL window counts after each change. The first number counts choices of an object together with an activity. The second counts distinct objects.
+The [notebook check](app.py#L420-L452) independently reads three CSVs, loops through eligible combinations and collects distinct object IDs. It compares both numbers with SQL after each menu change. The counts precede the collection filters and budget ranking. With Ceramics, Teens and 45 minutes, 100 objects have two eligible activities each, giving 200 pairs. At 60 minutes the third activity becomes eligible. With children it stays at two because the third requires age 12.
 
-For Ceramics, Teens and 45 minutes, 100 objects each qualify for a 20-minute silhouette activity and a 40-minute pinch pot. The 60-minute activity is too long. Both calculations returned **200 pairings and 100 objects**. Move to 60 minutes and the third option brings the pairing count to 300. Children still have 200 because the third activity starts at age 12.
+The [cost check](studio.py#L36-L52) uses integer arithmetic to round shared purchases up, then compares the result with SQL. With 35 people weaving paper, two bundles per person at $0.65 and one roll of tape per six people at $1.75 cost 70 × $0.65 + 6 × $1.75 = $56 before overhead. Changing tape to $2.50 makes it $60.50. The [test suite](verify.py) checks 99 age, theme and time combinations and 81 activity costs.
 
-Run `uv run python verify.py` for 99 combinations of theme, age and duration, plus validation tests with simulated AI responses. Add `--live` to call OpenRouter once with the class key. Check all three menu values against the request.
+### Source and sampling
 
-### Data and scope
+The [Python loader](db/refresh.py) reads [The Met Open Access CSV](https://github.com/metmuseum/openaccess) downloaded December 14, 2026. The object search service interrupted bulk access, so the CSV supplies the real table. Of 503,713 records, the public-domain, titled works with medium information produced eligible pools of 15,586 ceramics, 20,301 textiles and 398 floral works, in that priority order. For flowers both title and tag had to match. A fixed seed of 6301 selects 100 per category. Five ceramics slots were then reserved for public-domain Vietnamese objects with a medium and a catalog object name but no title. Their displayed labels use The Met’s Object Name. Overall 300 objects were kept and 503,413 excluded. Origin uses culture then country, with 67 unspecified. Two dates were unavailable. Equal samples cannot measure museum prevalence.
 
-On December 14, 2026, the [refresh script](db/refresh.py) used the [Met Open Access catalog](https://github.com/metmuseum/openaccess) ([CSV](https://media.githubusercontent.com/media/metmuseum/openaccess/master/MetObjects.csv)). The planned bulk API search was interrupted by HTTP 403, so the CSV supplies the real table. The [object API](https://metmuseum.github.io/) supplies optional image previews. Museum links remain available when previews fail.
+[The Met API](https://metmuseum.github.io/) provides images. [Eight public-domain previews](db/preview.py) are cached for the three default objects, the Vietnamese examples and the original plate. Other previews depend on network access. Regions group selected origin labels heuristically. Ambiguous or unmatched origins are available under Anywhere. Look up full context on the linked museum page.
 
-Of 503,713 records, the script required public-domain status, a title and a medium. It assigned ceramics first by classification, then textiles or tapestries, then works with “flower” in the title and the Flowers tag. Eligible pools were 15,586, 20,301 and 398 respectively. A fixed random seed of 6301 selected 100 per theme, excluding 503,413 records overall. Equal samples do not indicate museum prevalence. Origin displays culture or, if missing, country. Neither appeared for 67 objects and two dates were missing. Labels mark these gaps. The [builder](db/build.py) converts 300 object IDs and nine sets of activity IDs, age limits and durations to integers. Themes, lesson instructions and time estimates are original planning suggestions, separate from museum facts.
+The [builder](db/build.py) converts 300 artwork IDs, nine activity IDs and their age and time constraints, 11 material IDs and prices, plus 21 recipe rows to numeric fields. The prices and supply ratios are illustrative teaching assumptions. Check them against local vendors. No live supplier quotes are implied.
 
 ## Your SQL join and your AI step
 
-The [parameterized query](app.py#L111-L125) starts with 300 artworks. Matching each to its category leaves 300 rows because the category key is unique. Each category offers three activities, so the second join produces 900 possible pairs before filtering. Three bound parameters restrict the pairs by theme, minimum participant age and time. The menus use the youngest age in each band. The same set of activities applies to every object in a theme, so either menu can change independently.
+The [eligibility query](app.py#L163-L180) links 300 artworks to three categories through category_id, keeping 300 rows. Joining nine activities expands them to 900 possible combinations before the three bound filters. The [shopping query](app.py#L182-L204) starts with nine activities and joins 21 recipe entries. Joining the 11 materials and the edited price list keeps 21 rows at each step. It rounds up whole purchasing groups and sums by activity. Keeping the queries separate prevents each cost being counted once per museum object.
 
-The [OpenRouter call](app.py#L41-L61) sends a short task and data. The [interpreter](app.py#L77-L90) translates ordinary phrases such as “pottery for teenagers” into menu labels and minutes. It checks the labels and duration before they reach SQL. Teachers can correct the values. Python builds the teaching guide from the selected activity, museum record and available time. The optional AI lesson writer in the original plan repeatedly returned an unusable response during testing, so the final version uses one AI step for menu selection.
+[OpenRouter](app.py#L41-L89) and the [interpreter](app.py#L99-L126) convert a natural-language brief into menu values. A teacher can say “weaving” without knowing the database uses “Textiles”. Optional inputs include headcount, USD budget, skill, age range and regional focus. Explicit ages are mapped to the youngest age band. Check the controls after extraction, since missing details use defaults. A separate AI lesson writer failed during the original trial. The released design uses a single AI task and deterministic activity, price and timing rules.
 
 ## The verification question
 
-For the request “I want to organize a 60-minute weaving workshop for children,” the [interpreter](app.py#L77-L90) filled in Textiles, Children (6–11) and 60 minutes. All three matched the expected values. The app selected Weave a paper sample and both counts agreed at 200 pairings and 100 distinct objects.
-
-One risk in the AI-assisted query was interpreting each joined row as a different museum object. The [query](app.py#L111-L125) uses both a pair count and a distinct ID count. The [independent check](app.py#L235-L264) verifies the distinction without relying on the SQL result. In the default example, changing the duration from 45 to 60 minutes adds 100 pairings but zero objects. The [test script](verify.py) also checks that a model response of 500 minutes is rejected. That response is a simulated test case, not a live model observation.
+The original AI-assisted plan assumed that the lesson generator would reliably return a structured guide. In a live test the weaving request populated Textiles, Children and 60 minutes correctly, but the separate adaptation button reported an unusable answer. The [revised notebook](app.py#L99-L142) keeps the verified extraction step. The [proposal function](studio.py#L97) draws the guide from selected records and computed totals. In the original test the Python and SQL counts agreed at 200 pairs and 100 objects. The extended brief has a separate live test in verify.py.
 
 ## Going further
 
-The teacher can download a plain-text lesson with the selected museum record, supplies, stage times and reflection prompts. This supports a workshop without classroom internet. The [refresh script](db/refresh.py) also lets the maintainer update the collection locally with `uv run python db/refresh.py`, followed by `uv run python db/build.py` and `uv run python verify.py`. It downloads the full catalog temporarily, so run it locally and commit only the small updated CSV. Recheck counts and examples after refreshing.
+The studio compares activities within one theme. [Ranking](studio.py#L55-L61) favors affordable choices, then closest skill, longest eligible minimum and lower cost. If none fit, the smallest shortfall appears first. Projected costs include whole shared units and user-entered fixed costs. Capacity is bounded by the 500-person input limit. The scenario slider previews changes without altering the active booking. A downloadable PDF combines museum context, a lesson, six timed stages, quantities and totals.
+
+Refresh locally with `uv run python db/refresh.py`, then rebuild and retest. The full source file is temporary. Use `uv run python db/preview.py` for the optional fixed preview list. Review the new sample and update counts before publishing.
