@@ -400,12 +400,29 @@ def _(chosen,activities,experience,st,title,mo,duration,group,n,alt,selected):
         y=alt.Y("Stage:N",sort=st.stages,title=None),tooltip=["Stage:N","Minutes:Q"]).properties(height=162,width="container")
     _labels = _chart.mark_text(align="left",dx=5,color="#b34e30").encode(text="Minutes:Q")
     mo.vstack([title("06",chosen),mo.md(summary),
-        mo.ui.altair_chart(_chart+_labels,chart_selection=False,legend_selection=False),
-        mo.md(f"""**Observe** Look at object #{selected[0]}. Find one design choice to borrow.
+    mo.ui.altair_chart(_chart+_labels,chart_selection=False,legend_selection=False),
+    mo.md(f"""**Observe** Look at object #{selected[0]}. Find one design choice to borrow.
 
-        **Demonstrate & make** {steps} {notes}
+    **Demonstrate & make** {steps} {notes}
 
-        **Reflect** What did you change and why? Share with a partner, then tidy up.""")])
+    **Reflect** What did you change and why? Share with a partner, then tidy up."""),
+    mo.md("""
+    ### Accessibility & Inclusive Learning
+
+    Adapt the workshop to individual participants' needs.
+
+    - **Adaptive materials:** Offer easy-grip tools,
+      larger materials and accessible work surfaces.
+    - **Visual instructions:** Demonstrate one step
+      at a time using clear examples.
+    - **Flexible pacing:** Allow additional time
+      and breaks when needed.
+    - **Individual support:** Consult educators or
+      caregivers about appropriate accommodations.
+
+    Select adaptations based on individual needs,
+    rather than disability labels alone.
+    """)])
     return timeline,schedule,steps,notes,summary
 
 

@@ -87,7 +87,24 @@ Rebuild after changing the schema or CSVs. Run `uv run python verify.py --live` 
 
 ## The person who tried it
 
-Outside test pending. The intended tester is a Clay Flowers workshop organizer outside OIM 6301. Document their actual task, question, resulting change and retest before recording.
+### Self-testing and Product Improvement
+
+**Test scenario:** Design a 45-minute ceramics workshop for 20 children aged 8–10 with disabilities, with a budget of $100.
+
+**Initial finding:** CraftQuest correctly interpreted the workshop theme, audience, duration, participant count, and budget. However, the original workshop plan did not provide explicit accessibility guidance.
+
+**Product improvement:** I added an Accessibility & Inclusive Learning section covering adaptive materials, visual instructions, flexible pacing, and individual support.
+
+**Retest results:** Using the same input, CraftQuest successfully recommended Design a vessel silhouette, maintained the estimated cost of $21 and remaining budget of $79, and displayed the new accessibility guidance.
+
+**Verification:**
+- Eligible workshop pairings: Python 200 = SQL 200.
+- Eligible museum objects: Python 100 = SQL 100.
+- Estimated material cost: Python $21.00 = SQL $21.00.
+- Verification status: PASS.
+
+**Limitation:** This improvement was based on self-testing rather than external user testing. Accessibility guidance is currently available in the web interface but is not included in the downloadable PDF. External user testing remains incomplete.
+
 
 ## How I know these numbers are right
 
