@@ -30,7 +30,48 @@ def _(mo):
     import studio as st
     from decimal import Decimal
     def title(n, text):
-        return mo.Html(st.heading(n, text))
+        from html import escape
+
+        palette = {
+            "01": ("#A64B2A", "#FBE9DF"),
+            "02": ("#355E3B", "#E5EFE5"),
+            "03": ("#896022", "#F8EED8"),
+            "04": ("#28685C", "#E0F0EB"),
+            "05": ("#345E82", "#E5EEF8"),
+            "06": ("#80516E", "#F3E6EF"),
+            "07": ("#A64B2A", "#FBE9DF"),
+        }
+
+        color, background = palette.get(
+            str(n), ("#355E3B", "#E5EFE5")
+        )
+
+        return mo.Html(f"""
+        <div style="
+            display:flex;
+            align-items:center;
+            gap:14px;
+            background:{background};
+            border-left:5px solid {color};
+            padding:14px 18px;
+            border-radius:10px;
+            margin-top:20px;
+            margin-bottom:10px;
+        ">
+            <span style="
+                background:{color};
+                color:white;
+                padding:8px 12px;
+                border-radius:8px;
+                font-weight:700;
+            ">{escape(str(n))}</span>
+            <span style="
+                color:{color};
+                font-size:20px;
+                font-weight:700;
+            ">{escape(str(text))}</span>
+        </div>
+        """)
     def menu(label, choices, value):
         return mo.ui.dropdown(choices, value=value, label=label, allow_select_none=False)
     mo.vstack([mo.Html(st.hero()),title("01","Your workshop brief"),
